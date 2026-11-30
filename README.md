@@ -65,6 +65,8 @@ A single-file web page that uses `data.json` fuel prices to work out:
 - cost to fill the tank from the % left
 - which grade is cheapest per km for your car (adjusts km/l for E20/E85/B95)
 - prices for any Udon Thani district (PTT) or the Bangkok cheapest-station prices
+- fill-up log per car: real km/l from consecutive full-tank fills (partial fills count toward
+  the next full one), real cost per km, monthly spend for the last 6 months, CSV export/import
 
 Cars (name, fuel, km/l, tank size) and price overrides are kept in the browser's
 localStorage. Prices load from `data.json` next to the page (GitHub Pages or a local
