@@ -1,6 +1,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="color-scheme" content="light">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<meta name="theme-color" content="#d4221a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="ค่าน้ำมัน">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <title>คำนวณค่าน้ำมัน</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -112,6 +120,8 @@ input[type=date]{font:inherit;font-size:16px;color:var(--ink);background:var(--b
 .sync ol{margin:10px 0 14px;padding-left:1.3em;font-size:15px}
 .sync li{margin:4px 0}
 .sync input[type=password]{flex:1 1 220px}
+.hint{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-top:12px;padding:10px 14px;border:1px solid var(--line);border-radius:12px;background:var(--panel);font-size:15px}
+.hint button{min-height:36px;padding:4px 12px;font-size:14px}
 .btn{display:inline-flex;align-items:center;font-weight:600;font-size:15px;border:1px solid var(--line);border-radius:10px;padding:9px 14px;min-height:44px;cursor:pointer;margin:0;background:var(--bg)}
 .btn:hover{border-color:var(--ink)}
 .err{color:var(--red)}
@@ -121,6 +131,7 @@ input[type=date]{font:inherit;font-size:16px;color:var(--ink);background:var(--b
 <div class="band"><div class="wrap">
   <h1>คำนวณค่าน้ำมัน</h1>
   <p class="sub" id="src">ราคาน้ำมันล่าสุด</p>
+  <div class="hint" id="iosHint" hidden><span>ติดตั้งเป็นแอป: ใน Safari กดปุ่มแชร์ <b>⎙</b> แล้วเลือก <b>"เพิ่มไปยังหน้าจอโฮม"</b></span><button type="button" id="iosHintX" aria-label="ปิดคำแนะนำ">ปิด</button></div>
 
   <div class="app">
     <div class="pumpw">
@@ -273,6 +284,7 @@ const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}if(sy
 let S=Object.assign({mode:"trip",dist:150,round:false,budget:500,left:25,cur:0},load("fuel.ui",{}));
 let cars=load("fuel.cars",null)||[{name:"รถเก๋ง 1.5 (ตัวอย่าง)",fuel:"e20",kml:15,tank:40},{name:"กระบะดีเซล (ตัวอย่าง)",fuel:"diesel",kml:12.5,tank:76}];
 let latest=BASE, over=load("fuel.over",{});
+{const lp=load("fuel.prices.last",null);if(lp&&lp.fuel&&lp.fuel_local&&new Date(lp.updated)>new Date(BASE.updated))latest=lp}
 const LOC=()=>latest.fuel_local&&latest.fuel_local.districts||null;
 const area=()=>{const d=LOC();if(S.area==="BKK"||!d)return"BKK";return d[S.area]?S.area:latest.fuel_local.district};
 const areaName=a=>a==="BKK"?"กรุงเทพฯ (ปั๊มที่ถูกที่สุด)":`อ.${a} จ.${latest.fuel_local.province}`;
@@ -594,6 +606,12 @@ $("syD").onclick=()=>{
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&SY)syncNow()});
 syncUI();if(SY)syncNow();
 fillFuelSel();fillCars();renderPrices();render();
+// app install: service worker for offline use, and an Add-to-Home-Screen hint on iOS Safari
+try{if("serviceWorker" in navigator&&(location.protocol==="https:"||location.hostname==="localhost"))navigator.serviceWorker.register("sw.js").catch(()=>{})}catch(e){}
+{const ios=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
+ const standalone=navigator.standalone===true||(window.matchMedia&&matchMedia("(display-mode: standalone)").matches);
+ if(ios&&!standalone&&!load("fuel.hint.off",false))$("iosHint").hidden=false;
+ $("iosHintX").onclick=()=>{$("iosHint").hidden=true;save("fuel.hint.off",true)}}
 
 // fresher prices: ask GitHub directly and the page's own folder at once, keep the newest.
 // raw.githubusercontent.com always has the bot's latest commit; the local copy can be a
@@ -607,7 +625,7 @@ fillFuelSel();fillCars();renderPrices();render();
   const d=got.filter(Boolean).sort((a,b)=>new Date(b.updated)-new Date(a.updated))[0];
   if(d&&!(new Date(d.updated)<new Date(latest.updated))){
     latest={updated:d.updated,fuel:Object.assign({},BASE.fuel,d.fuel),fuel_local:d.fuel_local&&d.fuel_local.districts?d.fuel_local:BASE.fuel_local};
-    renderPrices();render();
+    save("fuel.prices.last",latest);renderPrices();render();
   }
 })();
 }
