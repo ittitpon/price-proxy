@@ -76,6 +76,10 @@ localStorage. Prices load from raw.githubusercontent.com and from `data.json` ne
 page at the same time and the newest wins, so a cached or pinned copy of the page still
 shows the bot's latest prices; the prices built into the file are the fallback.
 
+Hosted on GitHub Pages by `.github/workflows/pages.yml` (Pages source: GitHub Actions) at
+`https://ittitpon.github.io/price-proxy/`, redeployed when the page, service worker, manifest
+or icons change on `main`. raw.githack.com now puts a notice page in front of HTML, so use Pages.
+
 Installable as an app (PWA): `manifest.json`, `icons/` and `sw.js` (network-first
 for the page's own files, cached for offline). On iPhone open the page in Safari → Share →
 Add to Home Screen. The last prices fetched are kept for offline starts.
