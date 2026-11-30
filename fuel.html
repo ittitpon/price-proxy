@@ -29,7 +29,7 @@ h2{font-size:clamp(22px,3vw,28px);line-height:1.15;margin:0 0 4px}
 .ctl{display:flex;flex-direction:column;gap:18px}
 label,.lab{display:block;font-weight:600;font-size:14px;margin-bottom:6px}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
-select,input[type=number],input[type=text]{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-height:44px}
+select,input[type=number],input[type=text],input[type=password]{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-height:44px}
 select{flex:1 1 180px}
 input[type=number]{width:9em}
 .unit{color:var(--mute);font-size:15px}
@@ -107,6 +107,11 @@ input[type=date]{font:inherit;font-size:16px;color:var(--ink);background:var(--b
 .lt small{color:var(--mute);font-size:13px}
 .lt button{min-height:36px;min-width:36px;padding:4px 8px;font-size:13px}
 @media(max-width:600px){.lt{font-size:14px}.lt th,.lt td{padding:8px 3px}}
+.sync{margin-top:24px}
+.sync h3{font-family:"Chakra Petch",sans-serif;font-size:20px;margin:0 0 4px}
+.sync ol{margin:10px 0 14px;padding-left:1.3em;font-size:15px}
+.sync li{margin:4px 0}
+.sync input[type=password]{flex:1 1 220px}
 .btn{display:inline-flex;align-items:center;font-weight:600;font-size:15px;border:1px solid var(--line);border-radius:10px;padding:9px 14px;min-height:44px;cursor:pointer;margin:0;background:var(--bg)}
 .btn:hover{border-color:var(--ink)}
 .err{color:var(--red)}
@@ -227,6 +232,20 @@ input[type=date]{font:inherit;font-size:16px;color:var(--ink);background:var(--b
   <p class="note" id="lgEmpty"></p>
   <div class="row" style="margin-top:12px"><button type="button" id="lgX">ส่งออก CSV</button><label class="btn" for="lgI">นำเข้า CSV</label><input type="file" id="lgI" accept=".csv,text/csv" hidden></div>
   <p class="note" id="lgIO" role="status">บันทึกเก็บไว้ในเบราว์เซอร์เครื่องนี้ ส่งออกเป็น CSV ไว้สำรองหรือย้ายไปเครื่องอื่นได้</p>
+  <div class="card sync" id="sync">
+    <h3>ซิงก์ข้ามเครื่อง</h3>
+    <p class="note" id="syS" role="status">ยังไม่ได้เชื่อมต่อ บันทึกอยู่ในเครื่องนี้เท่านั้น</p>
+    <div id="syOff">
+      <ol>
+        <li><a href="https://github.com/settings/tokens/new?scopes=gist&amp;description=fuel-sync" target="_blank" rel="noopener">สร้าง GitHub token</a> (ติ๊กไว้ที่ <b>gist</b> อย่างเดียวแล้ว) เลือกอายุ token แล้วกด Generate token และคัดลอก</li>
+        <li>วาง token ที่ช่องนี้แล้วกดเชื่อมต่อ ทำครั้งเดียวต่อเครื่อง ใช้ token เดียวกันได้ทุกเครื่อง</li>
+      </ol>
+      <label for="syT">GitHub token</label>
+      <div class="row"><input type="password" id="syT" autocomplete="off" spellcheck="false" placeholder="ghp_…"><button type="button" class="pri" id="syC">เชื่อมต่อ</button></div>
+    </div>
+    <div class="row" id="syOn" hidden><button type="button" id="syN">ซิงก์ตอนนี้</button><button type="button" id="syD">ยกเลิกการเชื่อมต่อ</button></div>
+    <p class="note" id="syW"></p>
+  </div>
 </div></div>
 
 <div class="band" style="padding-top:0"><div class="wrap">
@@ -248,7 +267,8 @@ const TRIPS=[["พัทยา",147],["หัวหิน",200],["โครา�
 const $=id=>document.getElementById(id);
 const fmt=(x,d=2)=>Number.isFinite(x)?x.toLocaleString("th-TH",{minimumFractionDigits:d,maximumFractionDigits:d}):"–";
 const load=(k,d)=>{try{const v=JSON.parse(localStorage.getItem(k));return v??d}catch(e){return d}};
-const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+let syncHook=null;
+const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}if(syncHook&&/^fuel\.(cars|log|del)$/.test(k))syncHook()};
 
 let S=Object.assign({mode:"trip",dist:150,round:false,budget:500,left:25,cur:0},load("fuel.ui",{}));
 let cars=load("fuel.cars",null)||[{name:"รถเก๋ง 1.5 (ตัวอย่าง)",fuel:"e20",kml:15,tank:40},{name:"กระบะดีเซล (ตัวอย่าง)",fuel:"diesel",kml:12.5,tank:76}];
@@ -262,10 +282,19 @@ let editing=-1;
 if(S.cur>=cars.length)S.cur=0;
 // ---- fill-up log: {carId:[{id,d,odo,L,p,full}]} ----
 const uid=()=>Math.random().toString(36).slice(2,10);
-cars.forEach(c=>{if(!c.id)c.id=uid()});save("fuel.cars",cars);
 let LOG=load("fuel.log",null);
+// sample cars/entries get fixed ids so they don't duplicate when two devices sync
+const SAMPLE={e20:"sample-e20",diesel:"sample-diesel"};
+cars.forEach(c=>{
+  const sid=c.name.includes("(ตัวอย่าง)")&&SAMPLE[c.fuel];
+  if(sid&&c.id!==sid){if(LOG&&c.id&&LOG[c.id]){LOG[sid]=LOG[c.id].map(x=>({...x,id:"s-"+x.d+"-"+x.odo}));delete LOG[c.id]}c.id=sid}
+  if(!c.id)c.id=uid();
+});
+save("fuel.cars",cars);if(LOG)save("fuel.log",LOG);
+let DEL=new Set(load("fuel.del",[]));
+const addDel=id=>{DEL.add(id);save("fuel.del",[...DEL])};
 if(!LOG){LOG={};const c0=cars.find(c=>c.fuel==="e20"&&c.name.includes("ตัวอย่าง"));
-  if(c0)LOG[c0.id]=[["2026-09-28",41200,32.1,29.95],["2026-10-12",41655,30.4,30.15],["2026-10-27",42080,18,30.15,false],["2026-11-05",42330,29.8,30.16],["2026-11-21",42810,31.6,30.16]].map(([d,odo,L,p,full=true])=>({id:uid(),d,odo,L,p,full}));
+  if(c0)LOG[c0.id]=[["2026-09-28",41200,32.1,29.95],["2026-10-12",41655,30.4,30.15],["2026-10-27",42080,18,30.15,false],["2026-11-05",42330,29.8,30.16],["2026-11-21",42810,31.6,30.16]].map(([d,odo,L,p,full=true])=>({id:"s-"+d+"-"+odo,d,odo,L,p,full}));
   save("fuel.log",LOG)}
 
 const car=()=>cars[S.cur];
@@ -364,12 +393,12 @@ $("eDel").onclick=()=>{
   const b=$("eDel");
   if(b.dataset.sure!=="1"){b.dataset.sure="1";b.textContent="กดอีกครั้งเพื่อลบ";return}
   b.dataset.sure="";b.textContent="ลบรถคันนี้";
-  cars.splice(editing,1);S.cur=0;save("fuel.cars",cars);$("ed").hidden=true;fillCars();render();
+  addDel(cars[editing].id);cars.splice(editing,1);S.cur=0;save("fuel.cars",cars);$("ed").hidden=true;fillCars();render();
 };
 $("ed").onsubmit=e=>{
   e.preventDefault();
   const c={name:$("eName").value.trim()||"รถของฉัน",fuel:$("eFuel").value,kml:parseFloat($("eKml").value)||1,tank:parseFloat($("eTank").value)||1};
-  c.id=editing>=0?cars[editing].id:uid();
+  c.id=editing>=0?cars[editing].id:uid();c.mt=Date.now();
   if(editing>=0)cars[editing]=c;else{cars.push(c);S.cur=cars.length-1}
   save("fuel.cars",cars);$("ed").hidden=true;fillCars();render();
 };
@@ -417,7 +446,7 @@ function renderLog(){
   const use=$("lgUse");use.textContent="";
   if(a.avg){
     const sp=document.createElement("span");sp.textContent=`ตั้งค่ารถไว้ ${fmt(c.kml,1)} กม./ลิตร วัดจริงได้ ${fmt(a.avg,1)} จาก ${fmt(a.dist,0)} กม.`;use.append(sp);
-    if(Math.abs(a.avg-c.kml)>=0.1){const b=document.createElement("button");b.type="button";b.textContent="ใช้ค่าที่วัดได้";b.onclick=()=>{c.kml=Math.round(a.avg*10)/10;save("fuel.cars",cars);fillCars();render()};use.append(b)}
+    if(Math.abs(a.avg-c.kml)>=0.1){const b=document.createElement("button");b.type="button";b.textContent="ใช้ค่าที่วัดได้";b.onclick=()=>{c.kml=Math.round(a.avg*10)/10;c.mt=Date.now();save("fuel.cars",cars);fillCars();render()};use.append(b)}
   }else{use.textContent="ต้องมีการเติมเต็มถังอย่างน้อย 2 ครั้ง จึงจะคำนวณอัตราสิ้นเปลืองจริงได้"}
   // last 6 months
   const ms=[],d0=new Date(ym+"-01T00:00");
@@ -430,7 +459,7 @@ function renderLog(){
   $("lgEmpty").textContent=list.length?"":"ยังไม่มีบันทึกของรถคันนี้ เริ่มจากจดเลขไมล์ตอนเติมเต็มถังครั้งถัดไป";
   $("lgB").querySelectorAll("[data-del]").forEach(b=>b.onclick=()=>{
     if(b.dataset.sure!=="1"){b.dataset.sure="1";b.textContent="ยืนยันลบ";b.classList.add("err");return}
-    LOG[c.id]=(LOG[c.id]||[]).filter(x=>x.id!==b.dataset.del);save("fuel.log",LOG);render()});
+    addDel(b.dataset.del);LOG[c.id]=(LOG[c.id]||[]).filter(x=>x.id!==b.dataset.del);save("fuel.log",LOG);render()});
 }
 ["lgL","lgP"].forEach(id=>$(id).addEventListener("input",lgTotal));
 $("lgP").addEventListener("input",()=>{$("lgP").dataset.touched="1"});
@@ -470,6 +499,100 @@ $("lgI").onchange=async e=>{
     save("fuel.log",LOG);render();io.textContent=`นำเข้า ${n} รายการให้ ${c.name}${lines.length-n?` (ข้าม ${lines.length-n} รายการที่ซ้ำหรือไม่ครบ)`:""}`;
   }catch(err){io.textContent="อ่านไฟล์ไม่ได้ ใช้ไฟล์ CSV ที่ส่งออกจากหน้านี้"}
 };
+
+// ---- sync through a private GitHub Gist (token stays in this browser) ----
+const GH="https://api.github.com",GF="fuel-sync.json";
+let SY=load("fuel.sync",null),syncing=false,again=false,quiet=false,syTimer=null;
+const okDate=d=>typeof d==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(d);
+const okCar=c=>c&&typeof c.id==="string"&&typeof c.name==="string"&&G[c.fuel]&&c.kml>0&&c.tank>0;
+const okEntry=x=>x&&typeof x.id==="string"&&okDate(x.d)&&x.odo>=0&&x.L>0&&x.p>0;
+function mergeData(a,b){
+  const del=new Set([...(a.del||[]),...(Array.isArray(b.del)?b.del:[])].filter(x=>typeof x==="string"));
+  const cm=new Map(),order=[];
+  for(const c of [...(Array.isArray(b.cars)?b.cars:[]),...(a.cars||[])]){
+    if(!okCar(c)||del.has(c.id))continue;
+    const o=cm.get(c.id);if(!o||(c.mt||0)>=(o.mt||0))cm.set(c.id,c);
+  }
+  for(const c of [...(a.cars||[]),...(Array.isArray(b.cars)?b.cars:[])])if(cm.has(c&&c.id)&&!order.includes(c.id))order.push(c.id);
+  const log={};
+  for(const src of [a.log||{},b.log&&typeof b.log==="object"?b.log:{}])for(const k in src){
+    if(!cm.has(k)||!Array.isArray(src[k]))continue;
+    const arr=log[k]=log[k]||[],ids=new Set(arr.map(x=>x.id)),sig=new Set(arr.map(x=>x.d+"|"+x.odo));
+    for(const x of src[k]){if(!okEntry(x)||del.has(x.id)||ids.has(x.id)||sig.has(x.d+"|"+x.odo))continue;
+      arr.push({id:x.id,d:x.d,odo:+x.odo,L:+x.L,p:+x.p,full:x.full!==false});ids.add(x.id);sig.add(x.d+"|"+x.odo)}
+  }
+  return{v:1,cars:order.map(id=>cm.get(id)),log,del:[...del].sort()};
+}
+const ghf=(path,opt={})=>fetch(GH+path,{...opt,cache:"no-store",headers:{Authorization:"Bearer "+SY.token,Accept:"application/vnd.github+json","Content-Type":"application/json"}});
+async function findGist(){
+  for(let page=1;page<=10;page++){
+    const r=await ghf(`/gists?per_page=100&page=${page}`);if(!r.ok)throw r;
+    const a=await r.json(),g=a.find(g=>g.files&&g.files[GF]);if(g)return g.id;if(a.length<100)break;
+  }
+  return null;
+}
+function setSync(msg,err){const el=$("syS");el.textContent=msg;el.className="note"+(err?" err":"")}
+function syncUI(){
+  $("syOff").hidden=!!SY;$("syOn").hidden=!SY;
+  $("syW").textContent=location.hostname==="raw.githack.com"?"หน้านี้เปิดผ่าน raw.githack.com ซึ่งหน้าเว็บอื่นบน githack ใช้ที่เก็บในเบราว์เซอร์ร่วมกัน token จึงควรมีแค่สิทธิ์ gist อย่างเดียว ถ้าเปิด GitHub Pages ได้เมื่อไร ควรย้ายไปใช้ ittitpon.github.io":"";
+}
+async function syncNow(){
+  if(!SY)return;if(syncing){again=true;return}
+  syncing=true;setSync("กำลังซิงก์…");
+  const curId=car()&&car().id;
+  try{
+    let remote=null,remoteTxt="";
+    if(!SY.gist){SY.gist=await findGist();save("fuel.sync",SY)}
+    if(SY.gist){
+      const r=await ghf("/gists/"+SY.gist);
+      if(r.status===404){SY.gist=null}
+      else if(!r.ok)throw r;
+      else{const g=await r.json(),f=g.files&&g.files[GF];
+        if(f){remoteTxt=f.truncated?await (await fetch(f.raw_url,{cache:"no-store"})).text():f.content;try{remote=JSON.parse(remoteTxt)}catch(e){remote=null}}}
+    }
+    const m=mergeData({cars,log:LOG,del:[...DEL]},remote&&typeof remote==="object"?remote:{});
+    if(!m.cars.length)m.cars=cars.slice(0,1);
+    quiet=true;cars=m.cars;LOG=m.log;DEL=new Set(m.del);save("fuel.cars",cars);save("fuel.log",LOG);save("fuel.del",m.del);quiet=false;
+    const body=JSON.stringify(m);
+    if(!SY.gist){
+      const r=await ghf("/gists",{method:"POST",body:JSON.stringify({description:"Fuel log sync (fuel.html)",public:false,files:{[GF]:{content:body}}})});
+      if(!r.ok)throw r;SY.gist=(await r.json()).id;
+    }else if(body!==remoteTxt){
+      const r=await ghf("/gists/"+SY.gist,{method:"PATCH",body:JSON.stringify({files:{[GF]:{content:body}}})});if(!r.ok)throw r;
+    }
+    SY.last=Date.now();save("fuel.sync",SY);
+    const n=Object.values(LOG).reduce((s,a)=>s+a.length,0);
+    setSync(`ซิงก์แล้ว ${new Date(SY.last).toLocaleTimeString("th-TH",{hour:"2-digit",minute:"2-digit"})} น. · รถ ${cars.length} คัน บันทึก ${n} รายการ`);
+    S.cur=Math.max(0,cars.findIndex(c=>c.id===curId));fillCars();render();
+  }catch(e){
+    quiet=false;
+    const st=e&&e.status;
+    if(st===401){setSync(SY&&SY.last?"token ใช้ไม่ได้แล้ว (หมดอายุหรือถูกลบ) กดยกเลิกการเชื่อมต่อ แล้วเชื่อมต่อใหม่ด้วย token ใหม่":"token ใช้ไม่ได้ ตรวจว่าคัดลอกครบและติ๊ก gist ไว้ แล้ววางใหม่",true)}
+    else if(st===403||st===429){setSync("GitHub จำกัดจำนวนครั้งชั่วคราว จะลองใหม่เมื่อเปิดหน้านี้อีกครั้ง",true)}
+    else if(st){setSync(`GitHub ตอบกลับผิดปกติ (${st}) ลองกด "ซิงก์ตอนนี้" อีกครั้ง`,true)}
+    else{setSync("ติดต่อ GitHub ไม่ได้ (ออฟไลน์ หรือเปิดจากหน้าที่บล็อกการเชื่อมต่อ เช่นหน้าใน Claude) บันทึกยังอยู่ในเครื่องนี้",true)}
+  }finally{
+    syncing=false;if(again){again=false;syncNow()}
+  }
+}
+syncHook=()=>{if(!SY||quiet)return;clearTimeout(syTimer);syTimer=setTimeout(syncNow,1500)};
+$("syC").onclick=async()=>{
+  const t=$("syT").value.trim();
+  if(!t){setSync("วาง token ก่อนกดเชื่อมต่อ",true);$("syT").focus();return}
+  SY={token:t};save("fuel.sync",SY);$("syT").value="";syncUI();
+  await syncNow();
+  if($("syS").classList.contains("err")&&!SY.last){SY=null;try{localStorage.removeItem("fuel.sync")}catch(e){}syncUI()}
+};
+$("syN").onclick=()=>syncNow();
+$("syD").onclick=()=>{
+  const b=$("syD");
+  if(b.dataset.sure!=="1"){b.dataset.sure="1";b.textContent="กดอีกครั้งเพื่อยกเลิก";b.classList.add("err");return}
+  b.dataset.sure="";b.textContent="ยกเลิกการเชื่อมต่อ";b.classList.remove("err");
+  SY=null;try{localStorage.removeItem("fuel.sync")}catch(e){}
+  syncUI();setSync("ยกเลิกการเชื่อมต่อแล้ว บันทึกในเครื่องนี้ยังอยู่ครบ ข้อมูลใน Gist ยังอยู่บน GitHub");
+};
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&SY)syncNow()});
+syncUI();if(SY)syncNow();
 fillFuelSel();fillCars();renderPrices();render();
 
 // fresher prices: ask GitHub directly and the page's own folder at once, keep the newest.
