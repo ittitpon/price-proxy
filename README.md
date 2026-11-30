@@ -52,3 +52,20 @@ Check `errors` in the latest `data.json` or the Actions log to see what broke.
 ```
 python3 scrape.py      # writes data.json, prints each source
 ```
+
+## fuel.html: fuel cost calculator
+
+A single-file web page that uses `data.json` fuel prices to work out:
+
+- trip cost from distance (one way or round trip)
+- litres and range from a budget
+- cost to fill the tank from the % left
+- which grade is cheapest per km for your car (adjusts km/l for E20/E85/B95)
+
+Cars (name, fuel, km/l, tank size) and price overrides are kept in the browser's
+localStorage. Prices load from `data.json` next to the page (GitHub Pages or a local
+server), then raw.githubusercontent.com, falling back to the prices built into the file.
+
+```
+python3 -m http.server   # then open http://localhost:8000/fuel.html
+```

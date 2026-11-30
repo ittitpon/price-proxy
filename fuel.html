@@ -1,0 +1,329 @@
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>คำนวณค่าน้ำมัน</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=IBM+Plex+Sans+Thai:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday money tool
+   IDEA the dispenser face of a fuel pump: LCD baht / litre counters, grade buttons
+   PICTURE the pump LCD readout with the tank gauge under it, live as inputs change
+   COLOUR white ground, near-black ink, pump red, LCD green-grey; same pump at night
+   TYPE Chakra Petch (digits, titles) + IBM Plex Sans Thai (text)
+   LAYOUT laptop: title row, controls left / pump right; phone: title, pump, controls */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#111312);--ink:light-dark(#151515,#ecedea);--mute:light-dark(#5b6059,#a4a9a2);--line:light-dark(#dcdfd8,#30342f);--panel:light-dark(#f3f4f1,#1a1d1b);--red:light-dark(#d4221a,#ff5b4f);--redsoft:light-dark(#fbe3e1,#3a1c1a);--case:light-dark(#e6e8e3,#232724);--lcd:#c3ceaf;--lcdink:#1b2316}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans Thai",system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(20px,3vw,40px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1180px;margin:0 auto}
+h1,h2,.dig{font-family:"Chakra Petch","IBM Plex Sans Thai",sans-serif}
+h1{font-size:clamp(32px,5vw,46px);line-height:1.05;letter-spacing:-.02em;margin:0 0 6px}
+h2{font-size:clamp(22px,3vw,28px);line-height:1.15;margin:0 0 4px}
+.sub{color:var(--mute);margin:0;font-size:15px}
+.app{display:grid;gap:24px;margin-top:20px}
+@media(min-width:860px){.app{grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);grid-template-areas:"ctl pump"}.ctl{grid-area:ctl}.pumpw{grid-area:pump}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px}
+.ctl{display:flex;flex-direction:column;gap:18px}
+label,.lab{display:block;font-weight:600;font-size:14px;margin-bottom:6px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+select,input[type=number],input[type=text]{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-height:44px}
+select{flex:1 1 180px}
+input[type=number]{width:9em}
+.unit{color:var(--mute);font-size:15px}
+button{font:inherit;font-size:15px;font-weight:600;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:9px 14px;min-height:44px;cursor:pointer}
+button:hover{border-color:var(--ink)}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--red);outline-offset:2px}
+button.pri{background:var(--red);border-color:var(--red);color:#fff}
+.seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.seg button{border:0;border-radius:0;background:transparent}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.chips button{min-height:36px;padding:5px 11px;font-size:14px;font-weight:500;border-radius:999px}
+input[type=range]{width:100%;accent-color:var(--red);height:32px;margin:8px 0 0}
+.chk{display:flex;gap:8px;align-items:center;font-weight:500;margin:10px 0 0}
+.chk input{width:20px;height:20px;accent-color:var(--red)}
+.note{color:var(--mute);font-size:13px;margin:8px 0 0}
+.ed{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:14px;padding-top:14px;border-top:1px solid var(--line)}
+.ed .full{grid-column:1/-1}
+.ed input,.ed select{width:100%}
+/* pump */
+.pump{background:var(--case);border:1px solid var(--line);border-radius:18px;overflow:hidden}
+.pump .top{background:var(--red);color:#fff;padding:10px 18px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;font-weight:600}
+.pump .top b{font-family:"Chakra Petch",sans-serif;font-size:18px}
+.lcdw{padding:18px}
+.lcd{background:var(--lcd);color:var(--lcdink);border-radius:10px;padding:14px 18px;box-shadow:inset 0 2px 0 rgba(0,0,0,.18),inset 0 -1px 0 rgba(255,255,255,.4)}
+.lr{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:baseline;gap:12px;padding:6px 0}
+.lr+.lr{border-top:1px dashed rgba(27,35,22,.3)}
+.lr span{font-size:14px;font-weight:600}
+.lr .dig{text-align:right;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap;line-height:1}
+.big .dig{font-size:clamp(44px,8vw,68px)}
+.mid .dig{font-size:clamp(28px,4.4vw,38px)}
+.sm .dig{font-size:22px}
+.sum{font-size:14px;color:var(--mute);margin:12px 0 0;overflow-wrap:anywhere}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(8.5em,1fr));gap:10px;margin-top:14px}
+.st{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.st b{display:block;font-family:"Chakra Petch",sans-serif;font-size:24px;line-height:1.1;white-space:nowrap}
+.st small{color:var(--mute);font-size:13px}
+.tank{margin-top:16px}
+.tank .lab{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font-weight:500}
+.tanks{display:flex;gap:6px;flex-wrap:wrap}
+.tk{flex:1 1 60px;height:34px;border:2px solid var(--ink);border-radius:8px;position:relative;overflow:hidden;background:var(--bg)}
+.tk i{position:absolute;inset:0 auto 0 0;background:var(--red);transition:width .35s ease}
+.tk::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0 calc(25% - 1px),color-mix(in srgb,var(--ink) 35%,transparent) calc(25% - 1px) 25%)}
+@media(prefers-reduced-motion:reduce){.tk i{transition:none}}
+/* compare */
+.cmp{display:grid;gap:8px;margin-top:16px}
+.cr{display:grid;grid-template-columns:8.5em minmax(0,1fr) max-content;gap:12px;align-items:center}
+.cr .nm{font-weight:600;font-size:15px}
+.cr .nm small{display:block;font-weight:400;color:var(--mute);font-size:13px}
+.bar{height:22px;background:color-mix(in srgb,var(--ink) 9%,transparent);border-radius:6px;overflow:hidden}
+.bar i{display:block;height:100%;background:color-mix(in srgb,var(--ink) 45%,transparent);border-radius:6px}
+.cr.best .bar i{background:var(--red)}
+.cr.me .nm::after{content:" (รถคุณ)";font-weight:400;color:var(--mute);font-size:13px}
+.cr .v{text-align:right;font-family:"Chakra Petch",sans-serif;font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums}
+.cr .v small{display:block;font-family:"IBM Plex Sans Thai",sans-serif;font-weight:400;color:var(--mute);font-size:13px}
+.prices{display:grid;grid-template-columns:repeat(auto-fit,minmax(14em,1fr));gap:12px;margin-top:14px}
+.prices input{width:100%}
+@media(max-width:600px){.cr{grid-template-columns:6.8em minmax(0,1fr) max-content;gap:8px}.ed{grid-template-columns:minmax(0,1fr)}}
+</style>
+
+<div class="band"><div class="wrap">
+  <h1>คำนวณค่าน้ำมัน</h1>
+  <p class="sub" id="src">ใช้ราคาน้ำมันล่าสุดที่ดึงไว้ในรีโป price-proxy</p>
+
+  <div class="app">
+    <div class="pumpw">
+      <div class="pump">
+        <div class="top"><b id="pGrade">E20</b><span id="pCar">รถ</span></div>
+        <div class="lcdw">
+          <div class="lcd" aria-live="polite">
+            <div class="lr big"><span>บาท</span><div class="dig" id="oB">0.00</div></div>
+            <div class="lr mid"><span>ลิตร</span><div class="dig" id="oL">0.00</div></div>
+            <div class="lr sm"><span>ราคา/ลิตร</span><div class="dig" id="oP">0.00</div></div>
+          </div>
+          <p class="sum" id="oSum"></p>
+          <div class="stats">
+            <div class="st"><small>ระยะทาง</small><b id="oKm">0</b><small>กม.</small></div>
+            <div class="st"><small>ต้นทุนต่อกิโลเมตร</small><b id="oCpk">0</b><small>บาท/กม.</small></div>
+            <div class="st"><small>อัตราสิ้นเปลือง</small><b id="oKml">0</b><small>กม./ลิตร</small></div>
+          </div>
+          <div class="tank">
+            <div class="lab"><span id="tTxt">ปริมาณเทียบกับถัง</span><span id="tCap"></span></div>
+            <div class="tanks" id="tanks"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="ctl">
+      <div class="card">
+        <label for="car">รถที่ใช้</label>
+        <div class="row">
+          <select id="car"></select>
+          <button type="button" id="bEdit">แก้ไขรถ</button>
+          <button type="button" id="bAdd">เพิ่มรถ</button>
+        </div>
+        <form class="ed" id="ed" hidden>
+          <div class="full"><label for="eName">ชื่อรถ</label><input type="text" id="eName" maxlength="40" required></div>
+          <div class="full"><label for="eFuel">น้ำมันที่เติม</label><select id="eFuel"></select></div>
+          <div><label for="eKml">กินน้ำมัน (กม./ลิตร)</label><input type="number" id="eKml" min="1" max="60" step="0.1" required></div>
+          <div><label for="eTank">ความจุถัง (ลิตร)</label><input type="number" id="eTank" min="5" max="200" step="1" required></div>
+          <div class="full row"><button class="pri" type="submit">บันทึกรถ</button><button type="button" id="eCancel">ยกเลิก</button><button type="button" id="eDel">ลบรถคันนี้</button></div>
+          <p class="note full" id="eMsg">ข้อมูลรถเก็บไว้ในเบราว์เซอร์เครื่องนี้เท่านั้น</p>
+        </form>
+      </div>
+
+      <div class="card">
+        <div class="lab" id="modeLab">คำนวณแบบไหน</div>
+        <div class="seg" role="group" aria-labelledby="modeLab">
+          <button type="button" data-m="trip">ระยะทาง</button>
+          <button type="button" data-m="budget">ตามงบ</button>
+          <button type="button" data-m="fill">เติมเต็มถัง</button>
+        </div>
+
+        <div id="mTrip" style="margin-top:16px">
+          <label for="dist">ระยะทางเที่ยวเดียว</label>
+          <div class="row"><input type="number" id="dist" min="0" max="5000" step="1" inputmode="decimal"><span class="unit">กม.</span></div>
+          <input type="range" id="distR" min="0" max="1000" step="5" aria-label="ระยะทาง">
+          <label class="chk"><input type="checkbox" id="round"> ไป-กลับ (คูณ 2)</label>
+          <div class="chips" id="dChips"></div>
+          <p class="note">ระยะทางจากกรุงเทพฯ เป็นค่าโดยประมาณตามถนนหลัก</p>
+        </div>
+
+        <div id="mBudget" style="margin-top:16px" hidden>
+          <label for="budget">งบที่จะเติม</label>
+          <div class="row"><input type="number" id="budget" min="0" max="20000" step="10" inputmode="decimal"><span class="unit">บาท</span></div>
+          <div class="chips" id="bChips"></div>
+        </div>
+
+        <div id="mFill" style="margin-top:16px" hidden>
+          <label for="left">น้ำมันเหลือในถัง <span id="leftV"></span></label>
+          <input type="range" id="left" min="0" max="100" step="5">
+          <div class="chips" id="fChips"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div></div>
+
+<div class="band" style="padding-top:0"><div class="wrap">
+  <h2 id="cHead">เทียบชนิดน้ำมัน</h2>
+  <p class="sub" id="cSub"></p>
+  <div class="cmp" id="cmp"></div>
+  <p class="note">ปรับอัตราสิ้นเปลืองตามชนิดน้ำมันโดยประมาณ: E20 วิ่งได้น้อยลงราว 4%, E85 ราว 25%, เบนซิน 95 มากขึ้นราว 3% เมื่อเทียบกับแก๊สโซฮอล์ 95 ก่อนเปลี่ยนน้ำมันให้ตรวจว่ารถรองรับ</p>
+</div></div>
+
+<div class="band" style="padding-top:0"><div class="wrap">
+  <div class="card">
+    <h2>ราคาน้ำมันต่อลิตร</h2>
+    <p class="sub" id="pSrc"></p>
+    <div class="prices" id="prices"></div>
+    <div class="row" style="margin-top:14px"><button type="button" id="pReset">ใช้ราคาล่าสุด</button></div>
+  </div>
+</div></div>
+
+<script>
+{
+const G={g95:{n:"แก๊สโซฮอล์ 95",s:"G95",f:1},g91:{n:"แก๊สโซฮอล์ 91",s:"G91",f:1},e20:{n:"แก๊สโซฮอล์ E20",s:"E20",f:.96},e85:{n:"แก๊สโซฮอล์ E85",s:"E85",f:.75},b95:{n:"เบนซิน 95",s:"B95",f:1.03},diesel:{n:"ดีเซล",s:"ดีเซล",f:1}};
+const GAS=["b95","g95","g91","e20","e85"];
+const BASE={updated:"2026-11-29T23:08:45Z",fuel:{g95:37.44,e20:29.6,e85:30.63,g91:37.07,b95:46.93,diesel:39.34}};
+const TRIPS=[["พัทยา",147],["หัวหิน",200],["โคราช",259],["ขอนแก่น",445],["อุดรธานี",560],["เชียงใหม่",690]];
+const $=id=>document.getElementById(id);
+const fmt=(x,d=2)=>Number.isFinite(x)?x.toLocaleString("th-TH",{minimumFractionDigits:d,maximumFractionDigits:d}):"–";
+const load=(k,d)=>{try{const v=JSON.parse(localStorage.getItem(k));return v??d}catch(e){return d}};
+const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+
+let S=Object.assign({mode:"trip",dist:150,round:false,budget:500,left:25,cur:0},load("fuel.ui",{}));
+let cars=load("fuel.cars",null)||[{name:"รถเก๋ง 1.5 (ตัวอย่าง)",fuel:"e20",kml:15,tank:40},{name:"กระบะดีเซล (ตัวอย่าง)",fuel:"diesel",kml:12.5,tank:76}];
+let latest=BASE, prices=Object.assign({},BASE.fuel,load("fuel.prices",{}));
+let editing=-1;
+if(S.cur>=cars.length)S.cur=0;
+
+const car=()=>cars[S.cur];
+const grades=c=>c.fuel==="diesel"?["diesel"]:GAS;
+const kmlFor=(c,g)=>c.kml*G[g].f/G[c.fuel].f;
+
+function fillCars(){
+  const sel=$("car");sel.textContent="";
+  cars.forEach((c,i)=>{const o=document.createElement("option");o.value=i;o.textContent=c.name+" · "+G[c.fuel].s;sel.append(o)});
+  sel.value=S.cur;
+}
+function fillFuelSel(){
+  const s=$("eFuel");
+  Object.keys(G).forEach(k=>{const o=document.createElement("option");o.value=k;o.textContent=G[k].n;s.append(o)});
+}
+function chips(id,list,fn){
+  const el=$(id);el.textContent="";
+  list.forEach(([t,v])=>{const b=document.createElement("button");b.type="button";b.textContent=t;b.onclick=()=>fn(v);el.append(b)});
+}
+
+function calc(){
+  const c=car(),g=c.fuel,p=+prices[g]||0,kml=kmlFor(c,g);
+  let L,B,km,sum;
+  if(S.mode==="trip"){
+    km=(+S.dist||0)*(S.round?2:1);L=km/kml;B=L*p;
+    sum=`${fmt(km,0)} กม. ÷ ${fmt(kml,1)} กม./ลิตร = ${fmt(L)} ลิตร × ${fmt(p)} บาท = ${fmt(B)} บาท`;
+  }else if(S.mode==="budget"){
+    B=+S.budget||0;L=p?B/p:0;km=L*kml;
+    sum=`${fmt(B)} บาท ÷ ${fmt(p)} บาท/ลิตร = ${fmt(L)} ลิตร × ${fmt(kml,1)} กม./ลิตร ≈ ${fmt(km,0)} กม.`;
+  }else{
+    L=c.tank*(1-S.left/100);B=L*p;km=L*kml;
+    sum=`ถัง ${fmt(c.tank,0)} ลิตร เหลือ ${S.left}% ต้องเติม ${fmt(L)} ลิตร × ${fmt(p)} บาท = ${fmt(B)} บาท (วิ่งเพิ่มได้ราว ${fmt(km,0)} กม.)`;
+  }
+  return{c,g,p,kml,L,B,km,sum};
+}
+
+function render(){
+  const r=calc(),c=r.c;
+  $("pGrade").textContent=G[r.g].n;$("pCar").textContent=c.name;
+  $("oB").textContent=fmt(r.B);$("oL").textContent=fmt(r.L);$("oP").textContent=fmt(r.p);
+  $("oSum").textContent=r.sum;
+  $("oKm").textContent=fmt(r.km,0);$("oCpk").textContent=fmt(r.kml?r.p/r.kml:NaN);$("oKml").textContent=fmt(r.kml,1);
+  // tank gauge
+  const n=c.tank?r.L/c.tank:0,segs=Math.min(8,Math.max(1,Math.ceil(n-1e-9)));
+  $("tanks").innerHTML=Array.from({length:segs},(_,i)=>`<div class="tk"><i style="width:${Math.max(0,Math.min(1,n-i))*100}%"></i></div>`).join("");
+  $("tCap").textContent=`ถัง ${fmt(c.tank,0)} ลิตร`;
+  $("tTxt").textContent=n<=1?`ใช้ ${fmt(n*100,0)}% ของถัง`:`ใช้ ${fmt(n,1)} ถัง ต้องแวะเติมระหว่างทางอย่างน้อย ${Math.ceil(n)-1} ครั้ง`;
+  if(n>8)$("tTxt").textContent+=" (แสดง 8 ถังแรก)";
+  // modes
+  document.querySelectorAll(".seg button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.m===S.mode));
+  $("mTrip").hidden=S.mode!=="trip";$("mBudget").hidden=S.mode!=="budget";$("mFill").hidden=S.mode!=="fill";
+  $("leftV").textContent=S.left+"%";
+  // compare (same distance)
+  const km=r.km,rows=grades(c).map(g=>{const k=kmlFor(c,g),cpk=(+prices[g]||0)/k;return{g,k,cpk,cost:cpk*km}}).sort((a,b)=>a.cpk-b.cpk);
+  const max=Math.max(...rows.map(x=>x.cost),1e-9),best=rows[0],mine=rows.find(x=>x.g===c.fuel);
+  $("cmp").innerHTML=rows.map(x=>`<div class="cr${x===best?" best":""}${x.g===c.fuel?" me":""}"><div class="nm">${G[x.g].s}<small>${fmt(x.k,1)} กม./ลิตร</small></div><div class="bar"><i style="width:${km?x.cost/max*100:0}%"></i></div><div class="v">${fmt(x.cost)} ฿<small>${fmt(x.cpk)} บาท/กม.</small></div></div>`).join("");
+  if(rows.length===1){$("cHead").textContent="รถดีเซลเติมได้ชนิดเดียว";$("cSub").textContent=`ระยะ ${fmt(km,0)} กม. ค่าน้ำมัน ${fmt(best.cost)} บาท`}
+  else if(best.g===c.fuel){$("cHead").textContent=`${G[best.g].s} ที่รถคุณเติมอยู่ คุ้มที่สุดแล้ว`;$("cSub").textContent=`เทียบค่าน้ำมันสำหรับระยะ ${fmt(km,0)} กม. เท่ากัน`}
+  else{$("cHead").textContent=`${G[best.g].s} ถูกกว่า ${G[c.fuel].s} ${fmt(mine.cost-best.cost)} บาท`;$("cSub").textContent=`เทียบค่าน้ำมันสำหรับระยะ ${fmt(km,0)} กม. เท่ากัน ถ้ารถรองรับ`}
+  // inputs
+  $("dist").value=S.dist;$("distR").value=Math.min(1000,S.dist);$("round").checked=S.round;$("budget").value=S.budget;$("left").value=S.left;
+  save("fuel.ui",S);
+}
+
+function renderPrices(){
+  $("prices").innerHTML=Object.keys(G).map(g=>`<div><label for="p_${g}">${G[g].n}</label><div class="row" style="flex-wrap:nowrap"><input type="number" id="p_${g}" data-g="${g}" min="0" max="200" step="0.01" inputmode="decimal" value="${(+prices[g]||0).toFixed(2)}"><span class="unit">บาท</span></div></div>`).join("");
+  $("prices").querySelectorAll("input").forEach(i=>i.oninput=()=>{prices[i.dataset.g]=parseFloat(i.value)||0;save("fuel.prices",diff());render()});
+  const d=new Date(latest.updated),when=isNaN(d)?"":d.toLocaleString("th-TH",{dateStyle:"medium",timeStyle:"short"});
+  const edited=Object.keys(diff()).length;
+  $("pSrc").textContent=`ราคาปั๊มที่ถูกที่สุดในกรุงเทพฯ จาก motorist.co.th อัปเดต ${when}${edited?` (แก้เอง ${edited} ชนิด)`:""} แก้ราคาเองได้ถ้าปั๊มแถวบ้านไม่ตรง`;
+  $("src").textContent=`ราคาน้ำมันอัปเดต ${when} ใช้ข้อมูลรถและราคาวันนี้คำนวณให้ทันที`;
+}
+const diff=()=>{const o={};for(const g in G)if(Math.abs((+prices[g]||0)-(+latest.fuel[g]||0))>1e-9)o[g]=prices[g];return o};
+
+// editor
+function openEd(i){
+  editing=i;const c=i>=0?cars[i]:{name:"",fuel:"g95",kml:14,tank:45};
+  $("eName").value=c.name;$("eFuel").value=c.fuel;$("eKml").value=c.kml;$("eTank").value=c.tank;
+  $("eDel").hidden=i<0||cars.length<2;$("ed").hidden=false;$("eName").focus();
+}
+$("bEdit").onclick=()=>openEd(S.cur);
+$("bAdd").onclick=()=>openEd(-1);
+$("eCancel").onclick=()=>{$("ed").hidden=true};
+$("eDel").onclick=()=>{
+  const b=$("eDel");
+  if(b.dataset.sure!=="1"){b.dataset.sure="1";b.textContent="กดอีกครั้งเพื่อลบ";return}
+  b.dataset.sure="";b.textContent="ลบรถคันนี้";
+  cars.splice(editing,1);S.cur=0;save("fuel.cars",cars);$("ed").hidden=true;fillCars();render();
+};
+$("ed").onsubmit=e=>{
+  e.preventDefault();
+  const c={name:$("eName").value.trim()||"รถของฉัน",fuel:$("eFuel").value,kml:parseFloat($("eKml").value)||1,tank:parseFloat($("eTank").value)||1};
+  if(editing>=0)cars[editing]=c;else{cars.push(c);S.cur=cars.length-1}
+  save("fuel.cars",cars);$("ed").hidden=true;fillCars();render();
+};
+
+// inputs
+$("car").onchange=e=>{S.cur=+e.target.value;$("ed").hidden=true;render()};
+document.querySelectorAll(".seg button").forEach(b=>b.onclick=()=>{S.mode=b.dataset.m;render()});
+$("dist").oninput=e=>{S.dist=Math.max(0,parseFloat(e.target.value)||0);$("distR").value=Math.min(1000,S.dist);render()};
+$("distR").oninput=e=>{S.dist=+e.target.value;render()};
+$("round").onchange=e=>{S.round=e.target.checked;render()};
+$("budget").oninput=e=>{S.budget=Math.max(0,parseFloat(e.target.value)||0);render()};
+$("left").oninput=e=>{S.left=+e.target.value;render()};
+$("pReset").onclick=()=>{prices=Object.assign({},latest.fuel);save("fuel.prices",{});renderPrices();render()};
+chips("dChips",TRIPS.map(([t,v])=>[`${t} ${v}`,v]),v=>{S.dist=v;render()});
+chips("bChips",[300,500,1000,1500].map(v=>[`${v} บาท`,v]),v=>{S.budget=v;render()});
+chips("fChips",[["หมดถัง",0],["¼ ถัง",25],["ครึ่งถัง",50],["¾ ถัง",75]],v=>{S.left=v;render()});
+
+fillFuelSel();fillCars();renderPrices();render();
+
+// try for fresher prices: same folder (GitHub Pages / local) then raw GitHub
+(async()=>{
+  for(const u of["data.json","https://raw.githubusercontent.com/ittitpon/price-proxy/main/data.json"]){
+    try{
+      const r=await fetch(u,{cache:"no-store"});if(!r.ok)continue;
+      const d=await r.json();
+      if(d&&d.fuel&&typeof d.fuel.g95==="number"&&!(new Date(d.updated)<new Date(latest.updated))){
+        const own=diff();latest={updated:d.updated,fuel:Object.assign({},BASE.fuel,d.fuel)};
+        prices=Object.assign({},latest.fuel,own);renderPrices();render();
+      }
+      return;
+    }catch(e){}
+  }
+})();
+}
+</script>
