@@ -69,8 +69,9 @@ A single-file web page that uses `data.json` fuel prices to work out:
   the next full one), real cost per km, monthly spend for the last 6 months, CSV export/import
 
 Cars (name, fuel, km/l, tank size) and price overrides are kept in the browser's
-localStorage. Prices load from `data.json` next to the page (GitHub Pages or a local
-server), then raw.githubusercontent.com, falling back to the prices built into the file.
+localStorage. Prices load from raw.githubusercontent.com and from `data.json` next to the
+page at the same time and the newest wins, so a cached or pinned copy of the page still
+shows the bot's latest prices; the prices built into the file are the fallback.
 
 ```
 python3 -m http.server   # then open http://localhost:8000/fuel.html
