@@ -1,0 +1,16 @@
+{
+  "name": "คำนวณค่าน้ำมัน",
+  "short_name": "ค่าน้ำมัน",
+  "description": "คำนวณค่าน้ำมันด้วยราคา PTT รายอำเภอ พร้อมบันทึกการเติมน้ำมัน",
+  "lang": "th",
+  "start_url": "fuel.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#d4221a",
+  "icons": [
+    {"src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png"},
+    {"src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}

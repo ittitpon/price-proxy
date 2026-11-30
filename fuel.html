@@ -1,6 +1,14 @@
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="color-scheme" content="light">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<meta name="theme-color" content="#d4221a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="ค่าน้ำมัน">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>คำนวณค่าน้ำมัน</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -52,7 +60,7 @@ input[type=range]{width:100%;accent-color:var(--red);height:32px;margin:8px 0 0}
 .ed input,.ed select{width:100%}
 /* pump */
 .pump{background:var(--case);border:1px solid var(--line);border-radius:18px;overflow:hidden}
-.pump .top{background:var(--red);color:#fff;padding:10px 18px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;font-weight:600}
+.pump .top{background:#1d211e;color:#fff;padding:10px 18px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;font-weight:600}
 .pump .top b{font-family:"Chakra Petch",sans-serif;font-size:18px}
 .lcdw{padding:18px}
 .lcd{background:var(--lcd);color:var(--lcdink);border-radius:10px;padding:14px 18px;box-shadow:inset 0 2px 0 rgba(0,0,0,.18),inset 0 -1px 0 rgba(255,255,255,.4)}
@@ -64,9 +72,9 @@ input[type=range]{width:100%;accent-color:var(--red);height:32px;margin:8px 0 0}
 .mid .dig{font-size:clamp(28px,4.4vw,38px)}
 .sm .dig{font-size:22px}
 .sum{font-size:14px;color:var(--mute);margin:12px 0 0;overflow-wrap:anywhere}
-.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(8.5em,1fr));gap:10px;margin-top:14px}
-.st{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
-.st b{display:block;font-family:"Chakra Petch",sans-serif;font-size:24px;line-height:1.1;white-space:nowrap}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:14px}
+.st{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px}
+.st b{display:block;font-family:"Chakra Petch",sans-serif;font-size:clamp(20px,5.6vw,24px);line-height:1.1;white-space:nowrap}
 .st small{color:var(--mute);font-size:13px}
 .tank{margin-top:16px}
 .tank .lab{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font-weight:500}
@@ -86,7 +94,7 @@ input[type=range]{width:100%;accent-color:var(--red);height:32px;margin:8px 0 0}
 .cr.me .nm::after{content:" (รถคุณ)";font-weight:400;color:var(--mute);font-size:13px}
 .cr .v{text-align:right;font-family:"Chakra Petch",sans-serif;font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums}
 .cr .v small{display:block;font-family:"IBM Plex Sans Thai",sans-serif;font-weight:400;color:var(--mute);font-size:13px}
-.prices{display:grid;grid-template-columns:repeat(auto-fit,minmax(14em,1fr));gap:12px;margin-top:14px}
+.prices{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,8.5em),1fr));gap:12px;margin-top:14px}
 .prices input{width:100%}
 .scroll{overflow-x:auto}
 .lg{display:grid;gap:20px;margin-top:16px}
@@ -112,15 +120,43 @@ input[type=date]{font:inherit;font-size:16px;color:var(--ink);background:var(--b
 .sync ol{margin:10px 0 14px;padding-left:1.3em;font-size:15px}
 .sync li{margin:4px 0}
 .sync input[type=password]{flex:1 1 220px}
+.hint{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-top:12px;padding:10px 14px;border:1px solid var(--line);border-radius:12px;background:var(--panel);font-size:15px}
+.hint button{min-height:36px;padding:4px 12px;font-size:14px}
+.hdr{background:var(--red);color:#fff;padding-top:calc(env(safe-area-inset-top,0px) + 16px);padding-bottom:14px;padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.hrow{display:flex;align-items:baseline;gap:2px 14px;flex-wrap:wrap}
+.hdr h1{font-size:clamp(30px,5vw,40px);margin:0;color:#fff}
+.hsrc{font-size:13px;line-height:1.4;color:rgba(255,255,255,.88)}
+.cars{display:flex;gap:8px;overflow-x:auto;margin:14px 0 0;padding-bottom:2px;scrollbar-width:none}
+.cars::-webkit-scrollbar{display:none}
+.cars button{flex:none;border:1.5px solid rgba(255,255,255,.55);background:transparent;color:#fff;border-radius:999px;min-height:40px;padding:6px 15px;font-weight:600;white-space:nowrap}
+.cars button:hover{border-color:#fff}
+.cars button small{font-weight:500;opacity:.8;margin-left:6px}
+.cars button[aria-pressed=true]{background:#fff;color:var(--red);border-color:#fff}
+.cars button:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.tabs{position:fixed;left:0;right:0;bottom:0;z-index:20;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:color-mix(in srgb,var(--bg) 92%,transparent);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);border-top:1px solid var(--line);padding:0 env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)}
+.tabs button{border:0;border-radius:0;background:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:12px;font-weight:600;color:var(--mute);min-height:58px;padding:6px 0}
+.tabs svg{width:25px;height:25px}
+.tabs button[aria-current=page]{color:var(--red)}
+.tabs button:hover{color:var(--ink)}
+.tabs button[aria-current=page]:hover{color:var(--red)}
+body{padding-bottom:calc(76px + env(safe-area-inset-bottom,0px))}
+.tab>.band:first-child{padding-top:20px}
+@media(min-width:860px){.tabs{position:sticky;top:0;bottom:auto;display:flex;justify-content:center;gap:6px;padding:8px 16px;border-top:0;border-bottom:1px solid var(--line)}.tabs button{flex-direction:row;gap:8px;font-size:15px;min-height:42px;padding:8px 18px;border-radius:999px}.tabs button[aria-current=page]{background:var(--redsoft)}.tabs svg{width:20px;height:20px}body{padding-bottom:0}}
 .btn{display:inline-flex;align-items:center;font-weight:600;font-size:15px;border:1px solid var(--line);border-radius:10px;padding:9px 14px;min-height:44px;cursor:pointer;margin:0;background:var(--bg)}
 .btn:hover{border-color:var(--ink)}
 .err{color:var(--red)}
 @media(max-width:600px){.cr{grid-template-columns:6.8em minmax(0,1fr) max-content;gap:8px}.ed{grid-template-columns:minmax(0,1fr)}}
 </style>
 
+<header class="hdr"><div class="wrap">
+  <div class="hrow"><h1>ค่าน้ำมัน</h1><span class="hsrc" id="src">ราคาน้ำมันล่าสุด</span></div>
+  <div class="cars" id="carChips" aria-label="เลือกรถ"></div>
+</div></header>
+<nav class="tabs" id="tabs" aria-label="เมนู"><button type="button" data-t="calc"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 3h10a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM8 6h8v4H8zM8.5 13h1M12 13h0M15.5 13h0M8.5 16.5h0M12 16.5h0M15.5 16.5h0"/></svg><span>คำนวณ</span></button><button type="button" data-t="log"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h9l4 4v14H6zM14 3v5h5M9 12h7M9 16h7"/></svg><span>บันทึก</span></button><button type="button" data-t="prices"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 20V8a2 2 0 0 1 2-2h5a2 2 0 0 1 2 2v12M3 20h13M7.5 9.5h4M14 10h2.5a1.5 1.5 0 0 1 1.5 1.5V16a1.5 1.5 0 0 0 3 0V8l-3-3"/></svg><span>ราคา</span></button><button type="button" data-t="sync"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.5-4.5M4 4v4h4M4 13a8 8 0 0 0 14.5 4.5M20 20v-4h-4"/></svg><span>ซิงก์</span></button></nav>
+
+<section class="tab" data-tab="calc">
 <div class="band"><div class="wrap">
-  <h1>คำนวณค่าน้ำมัน</h1>
-  <p class="sub" id="src">ราคาน้ำมันล่าสุด</p>
+  <div class="hint" id="iosHint" hidden><span>ติดตั้งเป็นแอป: ใน Safari กดปุ่มแชร์ <b>⎙</b> แล้วเลือก <b>"เพิ่มไปยังหน้าจอโฮม"</b></span><button type="button" id="iosHintX" aria-label="ปิดคำแนะนำ">ปิด</button></div>
 
   <div class="app">
     <div class="pumpw">
@@ -135,8 +171,8 @@ input[type=date]{font:inherit;font-size:16px;color:var(--ink);background:var(--b
           <p class="sum" id="oSum"></p>
           <div class="stats">
             <div class="st"><small>ระยะทาง</small><b id="oKm">0</b><small>กม.</small></div>
-            <div class="st"><small>ต้นทุนต่อกิโลเมตร</small><b id="oCpk">0</b><small>บาท/กม.</small></div>
-            <div class="st"><small>อัตราสิ้นเปลือง</small><b id="oKml">0</b><small>กม./ลิตร</small></div>
+            <div class="st"><small>ต้นทุน</small><b id="oCpk">0</b><small>บาท/กม.</small></div>
+            <div class="st"><small>สิ้นเปลือง</small><b id="oKml">0</b><small>กม./ลิตร</small></div>
           </div>
           <div class="tank">
             <div class="lab"><span id="tTxt">ปริมาณเทียบกับถัง</span><span id="tCap"></span></div>
@@ -148,10 +184,10 @@ input[type=date]{font:inherit;font-size:16px;color:var(--ink);background:var(--b
 
     <div class="ctl">
       <div class="card">
-        <label for="car">รถที่ใช้</label>
+        <div class="lab">รถ <span id="carName"></span></div>
         <div class="row">
-          <select id="car"></select>
-          <button type="button" id="bEdit">แก้ไขรถ</button>
+          <select id="car" hidden aria-hidden="true"></select>
+          <button type="button" id="bEdit">แก้ไขรถคันนี้</button>
           <button type="button" id="bAdd">เพิ่มรถ</button>
         </div>
         <label for="area" style="margin-top:14px">ราคาน้ำมันของพื้นที่</label>
@@ -206,10 +242,18 @@ input[type=date]{font:inherit;font-size:16px;color:var(--ink);background:var(--b
   <p class="note">ปรับอัตราสิ้นเปลืองตามชนิดน้ำมันโดยประมาณ: E20 วิ่งได้น้อยลงราว 4%, E85 ราว 25%, เบนซิน 95 มากขึ้นราว 3% เมื่อเทียบกับแก๊สโซฮอล์ 95 ก่อนเปลี่ยนน้ำมันให้ตรวจว่ารถรองรับ</p>
 </div></div>
 
-<div class="band" style="padding-top:0"><div class="wrap">
+</section>
+
+<section class="tab" data-tab="log" hidden>
+<div class="band"><div class="wrap">
   <h2>บันทึกการเติมน้ำมัน</h2>
   <p class="sub">ของ <span id="lgCar"></span> จดเลขไมล์ทุกครั้งที่เติม ระบบคำนวณอัตราสิ้นเปลืองจริงจากการเติมเต็มถังสองครั้งติดกัน</p>
   <div class="lg">
+    <div class="lgs">
+      <div class="stats" id="lgStats"></div>
+      <div class="use" id="lgUse"></div>
+      <div class="mon" id="lgMon"></div>
+    </div>
     <form class="card" id="lgF" novalidate>
       <div class="lgg">
         <div><label for="lgD">วันที่</label><input type="date" id="lgD" required></div>
@@ -222,17 +266,29 @@ input[type=date]{font:inherit;font-size:16px;color:var(--ink);background:var(--b
       <div class="row" style="margin-top:10px"><button class="pri" type="submit">บันทึกการเติม</button></div>
       <p class="note" id="lgMsg" role="status"></p>
     </form>
-    <div class="lgs">
-      <div class="stats" id="lgStats"></div>
-      <div class="use" id="lgUse"></div>
-      <div class="mon" id="lgMon"></div>
-    </div>
   </div>
   <div class="scroll"><table class="lt"><thead><tr><th>วันที่</th><th>เลขไมล์</th><th>ลิตร</th><th>บาท</th><th>กม./ลิตร</th><th><span hidden>ลบ</span></th></tr></thead><tbody id="lgB"></tbody></table></div>
   <p class="note" id="lgEmpty"></p>
   <div class="row" style="margin-top:12px"><button type="button" id="lgX">ส่งออก CSV</button><label class="btn" for="lgI">นำเข้า CSV</label><input type="file" id="lgI" accept=".csv,text/csv" hidden></div>
   <p class="note" id="lgIO" role="status">บันทึกเก็บไว้ในเบราว์เซอร์เครื่องนี้ ส่งออกเป็น CSV ไว้สำรองหรือย้ายไปเครื่องอื่นได้</p>
-  <div class="card sync" id="sync">
+</div></div>
+
+</section>
+
+<section class="tab" data-tab="prices" hidden>
+<div class="band"><div class="wrap">
+  <div class="card">
+    <h2>ราคาน้ำมันต่อลิตร</h2>
+    <p class="sub" id="pSrc"></p>
+    <div class="prices" id="prices"></div>
+    <div class="row" style="margin-top:14px"><button type="button" id="pReset">ใช้ราคาล่าสุด</button></div>
+  </div>
+</div></div>
+</section>
+
+<section class="tab" data-tab="sync" hidden>
+<div class="band"><div class="wrap">
+  <div class="card sync" style="margin-top:0" id="sync">
     <h3>ซิงก์ข้ามเครื่อง</h3>
     <p class="note" id="syS" role="status">ยังไม่ได้เชื่อมต่อ บันทึกอยู่ในเครื่องนี้เท่านั้น</p>
     <div id="syOff">
@@ -247,15 +303,7 @@ input[type=date]{font:inherit;font-size:16px;color:var(--ink);background:var(--b
     <p class="note" id="syW"></p>
   </div>
 </div></div>
-
-<div class="band" style="padding-top:0"><div class="wrap">
-  <div class="card">
-    <h2>ราคาน้ำมันต่อลิตร</h2>
-    <p class="sub" id="pSrc"></p>
-    <div class="prices" id="prices"></div>
-    <div class="row" style="margin-top:14px"><button type="button" id="pReset">ใช้ราคาล่าสุด</button></div>
-  </div>
-</div></div>
+</section>
 
 <script>
 {
@@ -273,6 +321,7 @@ const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}if(sy
 let S=Object.assign({mode:"trip",dist:150,round:false,budget:500,left:25,cur:0},load("fuel.ui",{}));
 let cars=load("fuel.cars",null)||[{name:"รถเก๋ง 1.5 (ตัวอย่าง)",fuel:"e20",kml:15,tank:40},{name:"กระบะดีเซล (ตัวอย่าง)",fuel:"diesel",kml:12.5,tank:76}];
 let latest=BASE, over=load("fuel.over",{});
+{const lp=load("fuel.prices.last",null);if(lp&&lp.fuel&&lp.fuel_local&&new Date(lp.updated)>new Date(BASE.updated))latest=lp}
 const LOC=()=>latest.fuel_local&&latest.fuel_local.districts||null;
 const area=()=>{const d=LOC();if(S.area==="BKK"||!d)return"BKK";return d[S.area]?S.area:latest.fuel_local.district};
 const areaName=a=>a==="BKK"?"กรุงเทพฯ (ปั๊มที่ถูกที่สุด)":`อ.${a} จ.${latest.fuel_local.province}`;
@@ -302,6 +351,12 @@ const grades=c=>DSL.includes(c.fuel)?DSL:GAS;
 const kmlFor=(c,g)=>c.kml*G[g].f/G[c.fuel].f;
 
 function fillCars(){
+  const ch=$("carChips");ch.textContent="";
+  cars.forEach((c,i)=>{const b=document.createElement("button");b.type="button";b.setAttribute("aria-pressed",i===S.cur);
+    b.textContent=c.name;const sm=document.createElement("small");sm.textContent=G[c.fuel].s;b.append(sm);
+    b.onclick=()=>{S.cur=i;$("ed").hidden=true;fillCars();render()};ch.append(b)});
+  const add=document.createElement("button");add.type="button";add.textContent="+ เพิ่มรถ";add.onclick=()=>{showTab("calc",true);openEd(-1)};ch.append(add);
+  if(car())$("carName").textContent=car().name;
   const sel=$("car");sel.textContent="";
   cars.forEach((c,i)=>{const o=document.createElement("option");o.value=i;o.textContent=c.name+" · "+G[c.fuel].s;sel.append(o)});
   sel.value=S.cur;
@@ -334,7 +389,8 @@ function calc(){
 
 function render(){
   const r=calc(),c=r.c;
-  $("pGrade").textContent=G[r.g].n;$("pCar").textContent=c.name+" · "+areaName(area());
+  document.querySelectorAll("#carChips button[aria-pressed]").forEach((b,i)=>b.setAttribute("aria-pressed",i===S.cur));$("carName").textContent=c.name;
+  $("pGrade").textContent=G[r.g].n;$("pCar").textContent=area()==="BKK"?"กรุงเทพฯ":"อ."+area();
   $("oB").textContent=fmt(r.B);$("oL").textContent=fmt(r.L);$("oP").textContent=fmt(r.p);
   $("oSum").textContent=r.sum;
   $("oKm").textContent=fmt(r.km,0);$("oCpk").textContent=fmt(r.kml?r.p/r.kml:NaN);$("oKml").textContent=fmt(r.kml,1);
@@ -368,7 +424,8 @@ function setSrc(){
   const edited=Object.keys(over[a]||{}).length;
   const from=a==="BKK"?`ราคาปั๊มที่ถูกที่สุดในกรุงเทพฯ จาก motorist.co.th อัปเดต ${th(latest.updated)}`:`ราคาหน้าปั๊ม PTT ${areaName(a)} ประกาศ ${th(latest.fuel_local.date)}`;
   $("pSrc").textContent=`${from}${edited?` (แก้เอง ${edited} ชนิด)`:""} แก้ราคาเองได้ถ้าปั๊มที่เติมประจำไม่ตรง`;
-  $("src").textContent=from;
+  const sd=new Date(a==="BKK"?latest.updated:latest.fuel_local.date);
+  $("src").textContent=`${a==="BKK"?"กรุงเทพฯ ปั๊มที่ถูกที่สุด":"PTT อ."+a} · ${isNaN(sd)?"":sd.toLocaleDateString("th-TH",{day:"numeric",month:"short",year:"2-digit"})}`;
 }
 function renderPrices(){
   const a=area(),gs=Object.keys(G).filter(g=>priceOf(g)!=null);
@@ -439,7 +496,7 @@ function renderLog(){
   lgTotal();
   const ym=today().slice(0,7),mon=list.filter(x=>x.d.startsWith(ym)),mB=mon.reduce((s,x)=>s+x.L*x.p,0);
   $("lgStats").innerHTML=[
-    ["อัตราสิ้นเปลืองจริง",a.avg?fmt(a.avg,1):"–","กม./ลิตร"],
+    ["สิ้นเปลืองจริง",a.avg?fmt(a.avg,1):"–","กม./ลิตร"],
     ["ต้นทุนจริง",a.cpk?fmt(a.cpk):"–","บาท/กม."],
     ["เดือนนี้",fmt(mB,0),`บาท · เติม ${mon.length} ครั้ง`]
   ].map(([t,v,u])=>`<div class="st"><small>${t}</small><b>${v}</b><small>${u}</small></div>`).join("");
@@ -595,6 +652,25 @@ document.addEventListener("visibilitychange",()=>{if(document.visibilityState===
 syncUI();if(SY)syncNow();
 fillFuelSel();fillCars();renderPrices();render();
 
+const TABS=["calc","log","prices","sync"];
+function showTab(t,user){
+  if(!TABS.includes(t))t="calc";
+  const changed=S.tab!==t;S.tab=t;
+  document.querySelectorAll(".tab").forEach(x=>x.hidden=x.dataset.tab!==t);
+  document.querySelectorAll("#tabs button").forEach(b=>{if(b.dataset.t===t)b.setAttribute("aria-current","page");else b.removeAttribute("aria-current")});
+  if(user){try{history.replaceState(null,"","#"+t)}catch(e){}if(changed)window.scrollTo(0,0)}
+  save("fuel.ui",S);
+}
+document.querySelectorAll("#tabs button").forEach(b=>b.onclick=()=>showTab(b.dataset.t,true));
+addEventListener("hashchange",()=>showTab(location.hash.slice(1)));
+showTab(TABS.includes(location.hash.slice(1))?location.hash.slice(1):S.tab);
+// app install: service worker for offline use, and an Add-to-Home-Screen hint on iOS Safari
+try{if("serviceWorker" in navigator&&(location.protocol==="https:"||location.hostname==="localhost"))navigator.serviceWorker.register("sw.js").catch(()=>{})}catch(e){}
+{const ios=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
+ const standalone=navigator.standalone===true||(window.matchMedia&&matchMedia("(display-mode: standalone)").matches);
+ if(ios&&!standalone&&!load("fuel.hint.off",false))$("iosHint").hidden=false;
+ $("iosHintX").onclick=()=>{$("iosHint").hidden=true;save("fuel.hint.off",true)}}
+
 // fresher prices: ask GitHub directly and the page's own folder at once, keep the newest.
 // raw.githubusercontent.com always has the bot's latest commit; the local copy can be a
 // cached or pinned snapshot (githack, an old commit link), so it never wins when older.
@@ -607,7 +683,7 @@ fillFuelSel();fillCars();renderPrices();render();
   const d=got.filter(Boolean).sort((a,b)=>new Date(b.updated)-new Date(a.updated))[0];
   if(d&&!(new Date(d.updated)<new Date(latest.updated))){
     latest={updated:d.updated,fuel:Object.assign({},BASE.fuel,d.fuel),fuel_local:d.fuel_local&&d.fuel_local.districts?d.fuel_local:BASE.fuel_local};
-    renderPrices();render();
+    save("fuel.prices.last",latest);renderPrices();render();
   }
 })();
 }
