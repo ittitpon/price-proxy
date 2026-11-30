@@ -445,12 +445,19 @@ $("lgF").onsubmit=e=>{
   msg.className="note";msg.textContent=`บันทึกแล้ว ${fmt(L)} ลิตร ${fmt(L*p)} บาท`;
   $("lgO").value="";$("lgL").value="";$("lgFull").checked=true;delete $("lgP").dataset.touched;render();
 };
-$("lgX").onclick=()=>{
+let DL=null;try{window.claude&&window.claude.use&&window.claude.use("downloads").then(d=>{DL=d},()=>{})}catch(e){}
+$("lgX").onclick=async()=>{
   const c=car(),rows=analyse(LOG[c.id]||[]).e,io=$("lgIO");
   if(!rows.length){io.textContent="ยังไม่มีบันทึกให้ส่งออก";return}
-  const csv="date,odometer_km,litres,price_per_litre,total_baht,full_tank\n"+rows.map(x=>[x.d,x.odo,x.L,x.p,(x.L*x.p).toFixed(2),x.full?1:0].join(",")).join("\n");
-  try{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob(["﻿"+csv],{type:"text/csv"}));a.download=`fuel-log-${c.name.replace(/[^\w฀-๿-]+/g,"_")}.csv`;document.body.append(a);a.click();a.remove();
-    io.textContent=`ส่งออก ${rows.length} รายการแล้ว ถ้าไฟล์ไม่ถูกดาวน์โหลด ให้เปิดหน้านี้ในเบราว์เซอร์ปกติ`}catch(err){io.textContent="เบราว์เซอร์นี้ดาวน์โหลดไฟล์ไม่ได้"}
+  const csv="\ufeffdate,odometer_km,litres,price_per_litre,total_baht,full_tank\n"+rows.map(x=>[x.d,x.odo,x.L,x.p,(x.L*x.p).toFixed(2),x.full?1:0].join(",")).join("\n");
+  const filename=`fuel-log-${c.name.replace(/[^\w\u0E00-\u0E7F-]+/g,"_")}.csv`;
+  if(DL){
+    try{await DL.save({filename,data:csv});io.textContent=`ส่งออก ${rows.length} รายการแล้ว`}
+    catch(err){io.textContent=err&&err.code==="declined"?"ยกเลิกการส่งออก":err&&err.code==="host_unavailable"?"แอปนี้บันทึกไฟล์ไม่ได้ ลองเปิดหน้านี้ในเบราว์เซอร์":"ส่งออกไม่ได้ในหน้านี้ ลองเปิดในเบราว์เซอร์ปกติ"}
+    return;
+  }
+  try{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv"}));a.download=filename;document.body.append(a);a.click();a.remove();
+    io.textContent=`ส่งออก ${rows.length} รายการแล้ว`}catch(err){io.textContent="เบราว์เซอร์นี้ดาวน์โหลดไฟล์ไม่ได้"}
 };
 $("lgI").onchange=async e=>{
   const f=e.target.files[0],io=$("lgIO"),c=car();e.target.value="";if(!f)return;
