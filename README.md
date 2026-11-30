@@ -67,6 +67,9 @@ A single-file web page that uses `data.json` fuel prices to work out:
 - prices for any Udon Thani district (PTT) or the Bangkok cheapest-station prices
 - fill-up log per car: real km/l from consecutive full-tank fills (partial fills count toward
   the next full one), real cost per km, monthly spend for the last 6 months, CSV export/import
+- optional sync across devices through a private GitHub Gist (`fuel-sync.json`): paste a
+  classic token with only the `gist` scope once per device; cars and log entries are merged by
+  id (deletions kept as tombstones, newest car edit wins) on load, on focus and after each change
 
 Cars (name, fuel, km/l, tank size) and price overrides are kept in the browser's
 localStorage. Prices load from raw.githubusercontent.com and from `data.json` next to the
