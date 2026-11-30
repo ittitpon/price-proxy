@@ -87,6 +87,28 @@ input[type=range]{width:100%;accent-color:var(--red);height:32px;margin:8px 0 0}
 .cr .v small{display:block;font-family:"IBM Plex Sans Thai",sans-serif;font-weight:400;color:var(--mute);font-size:13px}
 .prices{display:grid;grid-template-columns:repeat(auto-fit,minmax(14em,1fr));gap:12px;margin-top:14px}
 .prices input{width:100%}
+.scroll{overflow-x:auto}
+.lg{display:grid;gap:20px;margin-top:16px}
+@media(min-width:860px){.lg{grid-template-columns:minmax(0,1fr) minmax(0,1.05fr)}}
+.lgg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.lgg input{width:100%}
+input[type=date]{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-height:44px}
+.lgs .stats{margin-top:0}
+.use{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:12px;font-size:14px}
+.mon{display:grid;gap:6px;margin-top:16px}
+.mr{display:grid;grid-template-columns:4.6em minmax(0,1fr) 5.2em;gap:10px;align-items:center;font-size:14px}
+.mr .bar{height:16px}
+.mr b{text-align:right;font-family:"Chakra Petch",sans-serif;font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums}
+.lt{width:100%;border-collapse:collapse;margin-top:18px;font-variant-numeric:tabular-nums}
+.lt th,.lt td{padding:8px 6px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+.lt th:first-child,.lt td:first-child{text-align:left}
+.lt th{font-size:13px;color:var(--mute);font-weight:600}
+.lt small{color:var(--mute);font-size:13px}
+.lt button{min-height:36px;min-width:36px;padding:4px 8px;font-size:13px}
+@media(max-width:600px){.lt{font-size:14px}.lt th,.lt td{padding:8px 3px}}
+.btn{display:inline-flex;align-items:center;font-weight:600;font-size:15px;border:1px solid var(--line);border-radius:10px;padding:9px 14px;min-height:44px;cursor:pointer;margin:0;background:var(--bg)}
+.btn:hover{border-color:var(--ink)}
+.err{color:var(--red)}
 @media(max-width:600px){.cr{grid-template-columns:6.8em minmax(0,1fr) max-content;gap:8px}.ed{grid-template-columns:minmax(0,1fr)}}
 </style>
 
@@ -179,6 +201,34 @@ input[type=range]{width:100%;accent-color:var(--red);height:32px;margin:8px 0 0}
 </div></div>
 
 <div class="band" style="padding-top:0"><div class="wrap">
+  <h2>บันทึกการเติมน้ำมัน</h2>
+  <p class="sub">ของ <span id="lgCar"></span> จดเลขไมล์ทุกครั้งที่เติม ระบบคำนวณอัตราสิ้นเปลืองจริงจากการเติมเต็มถังสองครั้งติดกัน</p>
+  <div class="lg">
+    <form class="card" id="lgF" novalidate>
+      <div class="lgg">
+        <div><label for="lgD">วันที่</label><input type="date" id="lgD" required></div>
+        <div><label for="lgO">เลขไมล์ (กม.)</label><input type="number" id="lgO" min="0" step="1" inputmode="numeric" required></div>
+        <div><label for="lgL">เติมไป (ลิตร)</label><input type="number" id="lgL" min="0.1" step="0.01" inputmode="decimal" required></div>
+        <div><label for="lgP">ราคา/ลิตร (บาท)</label><input type="number" id="lgP" min="1" step="0.01" inputmode="decimal" required></div>
+      </div>
+      <label class="chk"><input type="checkbox" id="lgFull" checked> เติมเต็มถัง</label>
+      <p class="note" id="lgT"></p>
+      <div class="row" style="margin-top:10px"><button class="pri" type="submit">บันทึกการเติม</button></div>
+      <p class="note" id="lgMsg" role="status"></p>
+    </form>
+    <div class="lgs">
+      <div class="stats" id="lgStats"></div>
+      <div class="use" id="lgUse"></div>
+      <div class="mon" id="lgMon"></div>
+    </div>
+  </div>
+  <div class="scroll"><table class="lt"><thead><tr><th>วันที่</th><th>เลขไมล์</th><th>ลิตร</th><th>บาท</th><th>กม./ลิตร</th><th><span hidden>ลบ</span></th></tr></thead><tbody id="lgB"></tbody></table></div>
+  <p class="note" id="lgEmpty"></p>
+  <div class="row" style="margin-top:12px"><button type="button" id="lgX">ส่งออก CSV</button><label class="btn" for="lgI">นำเข้า CSV</label><input type="file" id="lgI" accept=".csv,text/csv" hidden></div>
+  <p class="note" id="lgIO" role="status">บันทึกเก็บไว้ในเบราว์เซอร์เครื่องนี้ ส่งออกเป็น CSV ไว้สำรองหรือย้ายไปเครื่องอื่นได้</p>
+</div></div>
+
+<div class="band" style="padding-top:0"><div class="wrap">
   <div class="card">
     <h2>ราคาน้ำมันต่อลิตร</h2>
     <p class="sub" id="pSrc"></p>
@@ -209,6 +259,13 @@ const baseOf=(a,g)=>{const v=(a==="BKK"?latest.fuel:LOC()[a])[g];return typeof v
 const priceOf=g=>{const a=area(),o=over[a]||{};return o[g]!=null?o[g]:baseOf(a,g)};
 let editing=-1;
 if(S.cur>=cars.length)S.cur=0;
+// ---- fill-up log: {carId:[{id,d,odo,L,p,full}]} ----
+const uid=()=>Math.random().toString(36).slice(2,10);
+cars.forEach(c=>{if(!c.id)c.id=uid()});save("fuel.cars",cars);
+let LOG=load("fuel.log",null);
+if(!LOG){LOG={};const c0=cars.find(c=>c.fuel==="e20"&&c.name.includes("ตัวอย่าง"));
+  if(c0)LOG[c0.id]=[["2026-09-28",41200,32.1,29.95],["2026-10-12",41655,30.4,30.15],["2026-10-27",42080,18,30.15,false],["2026-11-05",42330,29.8,30.16],["2026-11-21",42810,31.6,30.16]].map(([d,odo,L,p,full=true])=>({id:uid(),d,odo,L,p,full}));
+  save("fuel.log",LOG)}
 
 const car=()=>cars[S.cur];
 const grades=c=>DSL.includes(c.fuel)?DSL:GAS;
@@ -272,6 +329,7 @@ function render(){
   // inputs
   $("dist").value=S.dist;$("distR").value=Math.min(1000,S.dist);$("round").checked=S.round;$("budget").value=S.budget;$("left").value=S.left;
   save("fuel.ui",S);
+  renderLog();
 }
 
 function setSrc(){
@@ -310,6 +368,7 @@ $("eDel").onclick=()=>{
 $("ed").onsubmit=e=>{
   e.preventDefault();
   const c={name:$("eName").value.trim()||"รถของฉัน",fuel:$("eFuel").value,kml:parseFloat($("eKml").value)||1,tank:parseFloat($("eTank").value)||1};
+  c.id=editing>=0?cars[editing].id:uid();
   if(editing>=0)cars[editing]=c;else{cars.push(c);S.cur=cars.length-1}
   save("fuel.cars",cars);$("ed").hidden=true;fillCars();render();
 };
@@ -328,6 +387,88 @@ chips("dChips",TRIPS.map(([t,v])=>[`${t} ${v}`,v]),v=>{S.dist=v;render()});
 chips("bChips",[300,500,1000,1500].map(v=>[`${v} บาท`,v]),v=>{S.budget=v;render()});
 chips("fChips",[["หมดถัง",0],["¼ ถัง",25],["ครึ่งถัง",50],["¾ ถัง",75]],v=>{S.left=v;render()});
 
+
+function analyse(list){
+  const e=[...list].sort((a,b)=>a.odo-b.odo||a.d.localeCompare(b.d)),k={};
+  let lf=null,accL=0,accB=0,dist=0,lit=0,baht=0;
+  for(const x of e){
+    if(lf){accL+=x.L;accB+=x.L*x.p;if(x.full){const dd=x.odo-lf.odo;if(dd>0&&accL>0){k[x.id]=dd/accL;dist+=dd;lit+=accL;baht+=accB}}}
+    if(x.full){lf=x;accL=0;accB=0}
+  }
+  return{e,k,avg:lit?dist/lit:null,cpk:dist?baht/dist:null,dist};
+}
+const today=()=>{const d=new Date();return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)};
+const thD=d=>new Date(d+"T00:00").toLocaleDateString("th-TH",{day:"numeric",month:"short",year:"2-digit"});
+function lgTotal(){const L=parseFloat($("lgL").value),p=parseFloat($("lgP").value);$("lgT").textContent=L>0&&p>0?`รวม ${fmt(L*p)} บาท`:""}
+function renderLog(){
+  const c=car(),list=LOG[c.id]||[],a=analyse(list);
+  $("lgCar").textContent=c.name;
+  if(!$("lgD").value)$("lgD").value=today();
+  if(document.activeElement!==$("lgP")&&!$("lgP").dataset.touched){const p=priceOf(c.fuel);if(p!=null)$("lgP").value=p.toFixed(2)}
+  const last=a.e[a.e.length-1];$("lgO").placeholder=last?`ล่าสุด ${fmt(last.odo,0)}`:"เช่น 42810";
+  lgTotal();
+  const ym=today().slice(0,7),mon=list.filter(x=>x.d.startsWith(ym)),mB=mon.reduce((s,x)=>s+x.L*x.p,0);
+  $("lgStats").innerHTML=[
+    ["อัตราสิ้นเปลืองจริง",a.avg?fmt(a.avg,1):"–","กม./ลิตร"],
+    ["ต้นทุนจริง",a.cpk?fmt(a.cpk):"–","บาท/กม."],
+    ["เดือนนี้",fmt(mB,0),`บาท · เติม ${mon.length} ครั้ง`]
+  ].map(([t,v,u])=>`<div class="st"><small>${t}</small><b>${v}</b><small>${u}</small></div>`).join("");
+  const use=$("lgUse");use.textContent="";
+  if(a.avg){
+    const sp=document.createElement("span");sp.textContent=`ตั้งค่ารถไว้ ${fmt(c.kml,1)} กม./ลิตร วัดจริงได้ ${fmt(a.avg,1)} จาก ${fmt(a.dist,0)} กม.`;use.append(sp);
+    if(Math.abs(a.avg-c.kml)>=0.1){const b=document.createElement("button");b.type="button";b.textContent="ใช้ค่าที่วัดได้";b.onclick=()=>{c.kml=Math.round(a.avg*10)/10;save("fuel.cars",cars);fillCars();render()};use.append(b)}
+  }else{use.textContent="ต้องมีการเติมเต็มถังอย่างน้อย 2 ครั้ง จึงจะคำนวณอัตราสิ้นเปลืองจริงได้"}
+  // last 6 months
+  const ms=[],d0=new Date(ym+"-01T00:00");
+  for(let i=5;i>=0;i--){const d=new Date(d0.getFullYear(),d0.getMonth()-i,1),k=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}`;
+    ms.push({k,t:d.toLocaleDateString("th-TH",{month:"short",year:"2-digit"}),b:list.filter(x=>x.d.startsWith(k)).reduce((s,x)=>s+x.L*x.p,0)})}
+  const mx=Math.max(...ms.map(m=>m.b),1);
+  $("lgMon").innerHTML=list.length?`<div class="lab">ค่าน้ำมันรายเดือน</div>`+ms.map(m=>`<div class="mr"><span>${m.t}</span><div class="bar"><i style="width:${m.b/mx*100}%"></i></div><b>${fmt(m.b,0)} ฿</b></div>`).join(""):"";
+  // table, newest first
+  $("lgB").innerHTML=[...a.e].reverse().map(x=>`<tr><td>${thD(x.d)}</td><td>${fmt(x.odo,0)}</td><td>${fmt(x.L)}</td><td>${fmt(x.L*x.p)}</td><td>${a.k[x.id]?fmt(a.k[x.id],1):x.full?"<small>–</small>":"<small>ไม่เต็ม</small>"}</td><td><button type="button" data-del="${x.id}" aria-label="ลบรายการ ${thD(x.d)}">ลบ</button></td></tr>`).join("");
+  $("lgEmpty").textContent=list.length?"":"ยังไม่มีบันทึกของรถคันนี้ เริ่มจากจดเลขไมล์ตอนเติมเต็มถังครั้งถัดไป";
+  $("lgB").querySelectorAll("[data-del]").forEach(b=>b.onclick=()=>{
+    if(b.dataset.sure!=="1"){b.dataset.sure="1";b.textContent="ยืนยันลบ";b.classList.add("err");return}
+    LOG[c.id]=(LOG[c.id]||[]).filter(x=>x.id!==b.dataset.del);save("fuel.log",LOG);render()});
+}
+["lgL","lgP"].forEach(id=>$(id).addEventListener("input",lgTotal));
+$("lgP").addEventListener("input",()=>{$("lgP").dataset.touched="1"});
+$("lgF").onsubmit=e=>{
+  e.preventDefault();
+  const c=car(),d=$("lgD").value,odo=parseFloat($("lgO").value),L=parseFloat($("lgL").value),p=parseFloat($("lgP").value),msg=$("lgMsg");
+  msg.className="note err";
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(d)){msg.textContent="เลือกวันที่ที่เติม";return}
+  if(!(odo>=0)){msg.textContent="ใส่เลขไมล์ตอนเติม (ดูจากหน้าปัด)";$("lgO").focus();return}
+  if(!(L>0)){msg.textContent="ใส่จำนวนลิตรที่เติม (ดูจากใบเสร็จหรือตู้)";$("lgL").focus();return}
+  if(!(p>0)){msg.textContent="ใส่ราคาต่อลิตร";$("lgP").focus();return}
+  (LOG[c.id]=LOG[c.id]||[]).push({id:uid(),d,odo,L,p,full:$("lgFull").checked});save("fuel.log",LOG);
+  msg.className="note";msg.textContent=`บันทึกแล้ว ${fmt(L)} ลิตร ${fmt(L*p)} บาท`;
+  $("lgO").value="";$("lgL").value="";$("lgFull").checked=true;delete $("lgP").dataset.touched;render();
+};
+let DL=null;try{window.claude&&window.claude.use&&window.claude.use("downloads").then(d=>{DL=d},()=>{})}catch(e){}
+$("lgX").onclick=async()=>{
+  const c=car(),rows=analyse(LOG[c.id]||[]).e,io=$("lgIO");
+  if(!rows.length){io.textContent="ยังไม่มีบันทึกให้ส่งออก";return}
+  const csv="\ufeffdate,odometer_km,litres,price_per_litre,total_baht,full_tank\n"+rows.map(x=>[x.d,x.odo,x.L,x.p,(x.L*x.p).toFixed(2),x.full?1:0].join(",")).join("\n");
+  const filename=`fuel-log-${c.name.replace(/[^\w\u0E00-\u0E7F-]+/g,"_")}.csv`;
+  if(DL){
+    try{await DL.save({filename,data:csv});io.textContent=`ส่งออก ${rows.length} รายการแล้ว`}
+    catch(err){io.textContent=err&&err.code==="declined"?"ยกเลิกการส่งออก":err&&err.code==="host_unavailable"?"แอปนี้บันทึกไฟล์ไม่ได้ ลองเปิดหน้านี้ในเบราว์เซอร์":"ส่งออกไม่ได้ในหน้านี้ ลองเปิดในเบราว์เซอร์ปกติ"}
+    return;
+  }
+  try{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv"}));a.download=filename;document.body.append(a);a.click();a.remove();
+    io.textContent=`ส่งออก ${rows.length} รายการแล้ว`}catch(err){io.textContent="เบราว์เซอร์นี้ดาวน์โหลดไฟล์ไม่ได้"}
+};
+$("lgI").onchange=async e=>{
+  const f=e.target.files[0],io=$("lgIO"),c=car();e.target.value="";if(!f)return;
+  try{
+    const lines=(await f.text()).replace(/^﻿/,"").split(/\r?\n/).filter(l=>/^\d{4}-\d{2}-\d{2},/.test(l));
+    const cur=LOG[c.id]=LOG[c.id]||[],seen=new Set(cur.map(x=>x.d+"|"+x.odo));let n=0;
+    for(const l of lines){const[d,o,L,p,,full]=l.split(","),x={id:uid(),d,odo:+o,L:+L,p:+p,full:full!=="0"};
+      if(x.odo>=0&&x.L>0&&x.p>0&&!seen.has(d+"|"+x.odo)){cur.push(x);seen.add(d+"|"+x.odo);n++}}
+    save("fuel.log",LOG);render();io.textContent=`นำเข้า ${n} รายการให้ ${c.name}${lines.length-n?` (ข้าม ${lines.length-n} รายการที่ซ้ำหรือไม่ครบ)`:""}`;
+  }catch(err){io.textContent="อ่านไฟล์ไม่ได้ ใช้ไฟล์ CSV ที่ส่งออกจากหน้านี้"}
+};
 fillFuelSel();fillCars();renderPrices();render();
 
 // try for fresher prices: same folder (GitHub Pages / local) then raw GitHub
