@@ -1,8 +1,8 @@
 // Offline support for fuel.html. Same-origin files: network first so new versions
 // arrive right away, cache as the offline fallback. Fonts: cache first.
 // Price APIs and GitHub are not cached here; the page keeps its last prices itself.
-const CACHE = "fuel-v2";
-const CORE = ["fuel.html", "manifest.webmanifest", "icons/icon-180.png", "icons/icon-192.png", "icons/icon-512.png"];
+const CACHE = "fuel-v3";
+const CORE = ["fuel.html", "manifest.json", "icons/icon-180.png", "icons/icon-192.png", "icons/icon-512.png"];
 
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(CORE)).then(() => self.skipWaiting()));
