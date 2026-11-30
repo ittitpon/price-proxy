@@ -76,7 +76,7 @@ localStorage. Prices load from raw.githubusercontent.com and from `data.json` ne
 page at the same time and the newest wins, so a cached or pinned copy of the page still
 shows the bot's latest prices; the prices built into the file are the fallback.
 
-Installable as an app (PWA): `manifest.webmanifest`, `icons/` and `sw.js` (network-first
+Installable as an app (PWA): `manifest.json`, `icons/` and `sw.js` (network-first
 for the page's own files, cached for offline). On iPhone open the page in Safari → Share →
 Add to Home Screen. The last prices fetched are kept for offline starts.
 
