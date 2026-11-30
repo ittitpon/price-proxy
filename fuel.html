@@ -472,18 +472,19 @@ $("lgI").onchange=async e=>{
 };
 fillFuelSel();fillCars();renderPrices();render();
 
-// try for fresher prices: same folder (GitHub Pages / local) then raw GitHub
+// fresher prices: ask GitHub directly and the page's own folder at once, keep the newest.
+// raw.githubusercontent.com always has the bot's latest commit; the local copy can be a
+// cached or pinned snapshot (githack, an old commit link), so it never wins when older.
 (async()=>{
-  for(const u of["data.json","https://raw.githubusercontent.com/ittitpon/price-proxy/main/data.json"]){
-    try{
-      const r=await fetch(u,{cache:"no-store"});if(!r.ok)continue;
-      const d=await r.json();
-      if(d&&d.fuel&&typeof d.fuel.g95==="number"&&!(new Date(d.updated)<new Date(latest.updated))){
-        latest={updated:d.updated,fuel:Object.assign({},BASE.fuel,d.fuel),fuel_local:d.fuel_local&&d.fuel_local.districts?d.fuel_local:BASE.fuel_local};
-        renderPrices();render();
-      }
-      return;
-    }catch(e){}
+  const RAW="https://raw.githubusercontent.com/ittitpon/price-proxy/main/data.json";
+  const got=await Promise.all([RAW+"?t="+Date.now(),"data.json"].map(async u=>{
+    try{const r=await fetch(u,{cache:"no-store"});if(!r.ok)return null;const d=await r.json();
+      return d&&d.fuel&&typeof d.fuel.g95==="number"&&!isNaN(new Date(d.updated))?d:null}catch(e){return null}
+  }));
+  const d=got.filter(Boolean).sort((a,b)=>new Date(b.updated)-new Date(a.updated))[0];
+  if(d&&!(new Date(d.updated)<new Date(latest.updated))){
+    latest={updated:d.updated,fuel:Object.assign({},BASE.fuel,d.fuel),fuel_local:d.fuel_local&&d.fuel_local.districts?d.fuel_local:BASE.fuel_local};
+    renderPrices();render();
   }
 })();
 }
