@@ -13,6 +13,8 @@ of parsing 3 fragile HTML pages itself.
   "gold": {"bar_buy":68300,"bar_sell":68500,"orn_buy":66931.4,"orn_sell":69300,
            "spot":4406,"fx":32.85,"change":-50,"round":"18","time":"09/09/2569 15:16"},
   "fuel": {"g95":39.09,"e20":34.09,"e85":30.03,"g91":38.72,"b95":48.08,"diesel":39.84},
+  "fuel_local": {"province":"อุดรธานี","district":"เมืองอุดรธานี","source":"PTT OR",
+           "date":"2026-11-26T05:00","districts":{"เมืองอุดรธานี":{"g95":38.0,"e20":30.16,"diesel":39.9,"b20":33.46}}},
   "air":  {"pm25":9.3,"aqi":16,"station":"Udon Thani (Nong Prajak)","time":"2026-09-09 15:00"}
 }
 ```
@@ -26,6 +28,7 @@ the reason goes in `errors` — the ESP32 keeps showing something and you get a 
 |---|---|---|
 | gold | `classic.goldtraders.or.th/` (home page `lbl*` spans) | GTA official; spot from foreign tab, fx from open.er-api.com, `change` computed vs prev day |
 | fuel | `motorist.co.th/petrol-prices` | Bangkok, cheapest station per grade |
+| fuel_local | `orapiweb.pttor.com/oilservice/OilPrice.asmx` (SOAP `CurrentOilPriceProvincial`) | official PTT pump prices for every district of `FUEL_PROVINCE` (อุดรธานี); keys `g95 g91 e20 b95 diesel b20` (+`e85` where sold) |
 | air  | `air4thai.pcd.go.th/services/getNewAQI_JSON.php` | station `91t` = Nong Prajak Park, Udon Thani |
 
 ## Setup (once)
@@ -61,6 +64,7 @@ A single-file web page that uses `data.json` fuel prices to work out:
 - litres and range from a budget
 - cost to fill the tank from the % left
 - which grade is cheapest per km for your car (adjusts km/l for E20/E85/B95)
+- prices for any Udon Thani district (PTT) or the Bangkok cheapest-station prices
 
 Cars (name, fuel, km/l, tank size) and price overrides are kept in the browser's
 localStorage. Prices load from `data.json` next to the page (GitHub Pages or a local

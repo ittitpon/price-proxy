@@ -105,6 +105,53 @@ def scrape_fuel():
     return out
 
 
+# ---- fuel_local : PTT OR provincial prices (orapiweb.pttor.com SOAP) ---
+# Official PTT pump prices per district (อำเภอ) of one province. Province name
+# must be in Thai. PTT has no E85 upcountry, so that grade may be missing.
+FUEL_PROVINCE = "อุดรธานี"
+FUEL_DISTRICT = "เมืองอุดรธานี"          # default shown first by consumers
+PTT_PRODUCTS = {
+    "เบนซินแก๊สโซฮอล์ 95": "g95",
+    "เบนซินแก๊สโซฮอล์ 91": "g91",
+    "เบนซินแก๊สโซฮอล์ E20": "e20",
+    "เบนซินแก๊สโซฮอล์ E85": "e85",
+    "เบนซิน": "b95",
+    "ดีเซล": "diesel",
+    "ดีเซล B20": "b20",
+}
+
+
+def scrape_fuel_local():
+    op = "CurrentOilPriceProvincial"
+    body = ('<?xml version="1.0" encoding="utf-8"?>'
+            '<soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/"><soap:Body>'
+            f'<{op} xmlns="http://www.pttor.com"><Language>th</Language>'
+            f'<Province>{FUEL_PROVINCE}</Province></{op}></soap:Body></soap:Envelope>')
+    req = urllib.request.Request(
+        "https://orapiweb.pttor.com/oilservice/OilPrice.asmx", body.encode("utf-8"),
+        {"Content-Type": "text/xml; charset=utf-8", "SOAPAction": f'"https://orapiweb.pttor.com/{op}"',
+         "User-Agent": UA})
+    with urllib.request.urlopen(req, timeout=30) as r:
+        t = html.unescape(r.read().decode("utf-8", "replace"))   # result XML is entity-escaped
+    rows = re.findall(r"<LOCATION>(.*?)</LOCATION>\s*<PRICE_DATE>(.*?)</PRICE_DATE>\s*"
+                      r"<PRODUCT>(.*?)</PRODUCT>\s*<PRICE>(.*?)</PRICE>", t)
+    districts, dates = {}, set()
+    for loc, date, prod, price in rows:
+        key = PTT_PRODUCTS.get(prod.strip())
+        if key and num(price):
+            districts.setdefault(loc.strip(), {})[key] = num(price)
+            dates.add(date.strip())
+    if not districts:
+        raise ValueError(f"no PTT prices for {FUEL_PROVINCE}")
+    return {
+        "province": FUEL_PROVINCE,
+        "district": FUEL_DISTRICT if FUEL_DISTRICT in districts else next(iter(districts)),
+        "source": "PTT OR",
+        "date": max(dates) if dates else "",
+        "districts": dict(sorted(districts.items())),
+    }
+
+
 # ---- air : air4thai.pcd.go.th (Udon Thani, station 91t) -------------
 def scrape_air():
     d = json.loads(get("https://air4thai.pcd.go.th/services/getNewAQI_JSON.php"))
@@ -133,7 +180,8 @@ def main():
     out = {"updated": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
            "errors": {}}
 
-    for key, fn in (("gold", scrape_gold), ("fuel", scrape_fuel), ("air", scrape_air)):
+    for key, fn in (("gold", scrape_gold), ("fuel", scrape_fuel),
+                    ("fuel_local", scrape_fuel_local), ("air", scrape_air)):
         try:
             out[key] = fn()
         except Exception as e:
